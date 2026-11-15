@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# PyInstaller output
+build/
+dist/
+
+# Local screen recordings
+scr/bandicam*
+scr/pwdg *.mp4
+*.mp4
