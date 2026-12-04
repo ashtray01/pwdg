@@ -1,9 +1,10 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
-import string, random
+import string, secrets
 
 EXCLUDED_CHARS = "Il0oO"
 DEFAULT_SPECIAL_CHARS = "!@#$%^&*()_+-"
+HOVER_REGEN_MS = 150  # минимальный интервал регенерации при движении мыши
 
 THEMES = {
     "Dark": {
@@ -100,6 +101,8 @@ class PwdgApp:
         self.setup_ui()
         self.apply_theme(self.current_theme)
         self.master.bind("<Button-3>", self.show_context_menu)
+        self._last_hover_gen_ms = 0
+        self.master.bind_all("<Motion>", self.regenerate_on_hover, add="+")
 
     # ===== Выход =====
     def quit_app(self):
@@ -156,15 +159,12 @@ class PwdgApp:
         label_top = tk.Label(settings_window, text=message_top, justify=tk.CENTER, wraplength=280)
         label_top.pack(pady=(15, 0))
 
-        # Ссылка-кошелёк
+        # Ссылка-кошелёк: клик копирует адрес в буфер обмена
         def copy_wallet(event=None):
             self.master.clipboard_clear()
             self.master.clipboard_append(WALLET_ADDRESS)
-            messagebox.showinfo("Скопировано", "Адрес кошелька скопирован в буфер обмена!")
-
-        def open_ton_explorer(event=None):
-            import webbrowser
-            webbrowser.open(f"https://tonscan.org/address/{WALLET_ADDRESS}")
+            wallet_label.config(fg="#2e7d32")
+            settings_window.after(900, lambda: wallet_label.config(fg="blue"))
 
         wallet_label = tk.Label(
             settings_window,
@@ -176,8 +176,8 @@ class PwdgApp:
             font=("TkDefaultFont", 9, "underline")
         )
         wallet_label.pack(pady=5)
-        wallet_label.bind("<Button-1>", open_ton_explorer)
-        wallet_label.bind("<Button-3>", copy_wallet)  # ПКМ — копировать
+        wallet_label.bind("<Button-1>", copy_wallet)
+        wallet_label.bind("<Button-3>", copy_wallet)
 
         # Нижний текст
         label_bottom = tk.Label(settings_window, text=message_bottom, justify=tk.CENTER, wraplength=280)
@@ -315,10 +315,7 @@ class PwdgApp:
         return True
 
     # ===== Password =====
-    def generate_password(self):
-        if not self.validate_inputs():
-            return
-        length = int(self.length_scale.get())
+    def _collect_char_sets(self):
         char_sets = []
         if self.use_upper.get():
             char_sets.append([c for c in string.ascii_uppercase if c not in EXCLUDED_CHARS])
@@ -328,28 +325,51 @@ class PwdgApp:
             char_sets.append([c for c in string.digits if c not in EXCLUDED_CHARS])
         if self.use_special.get():
             sp = [c for c in self.special_entry.get().strip() if c not in EXCLUDED_CHARS]
-            if not sp:
-                messagebox.showwarning("Warning", "No valid special characters")
-                return
-            char_sets.append(sp)
-        if length < len(char_sets):
-            messagebox.showwarning("Warning", f"Minimum length: {len(char_sets)}")
-            return
+            if sp:
+                char_sets.append(sp)
+        return char_sets
 
-        pwd = [random.choice(s) for s in char_sets]
+    def _make_password(self):
+        """Собирает пароль на CSPRNG. Возвращает None, если ввод неполный (без диалогов)."""
+        char_sets = self._collect_char_sets()
+        if not char_sets:
+            return None
+        length = int(self.length_scale.get())
+        if length < len(char_sets):
+            return None
+
+        rng = secrets.SystemRandom()
+        pwd = [secrets.choice(s) for s in char_sets]
         remaining = length - len(pwd)
         all_chars = [c for s in char_sets for c in s]
-        pwd.extend(random.choices(all_chars, k=remaining))
-        random.shuffle(pwd)
-        pwd_str = "".join(pwd)
+        pwd.extend(rng.choices(all_chars, k=remaining))
+        rng.shuffle(pwd)
+        return "".join(pwd)
 
+    def _show_password(self, pwd_str):
         # Увеличение шрифта, если длина пароля ровно 8
         if len(pwd_str) == 8:
             self.password_label.config(font=("Consolas", 14, "bold"))
         else:
             self.password_label.config(font=("Consolas", 10, "bold"))
-
         self.password_label.config(text=pwd_str)
+
+    def generate_password(self):
+        if not self.validate_inputs():
+            return
+        pwd_str = self._make_password()
+        if pwd_str:
+            self._show_password(pwd_str)
+
+    # ===== Регенерация при движении мыши над окном =====
+    def regenerate_on_hover(self, event=None):
+        now = int(self.master.tk.call("clock", "milliseconds"))
+        if now - self._last_hover_gen_ms < HOVER_REGEN_MS:
+            return
+        pwd_str = self._make_password()
+        if pwd_str:
+            self._last_hover_gen_ms = now
+            self._show_password(pwd_str)
 
     def copy_password(self):
         pwd = self.password_label.cget("text")
