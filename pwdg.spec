@@ -1,11 +1,10 @@
 # -*- mode: python ; coding: utf-8 -*-
 
-
 a = Analysis(
-    ['pwdg5.11.py'],
+    ['pwdg.py'],
     pathex=[],
     binaries=[],
-    datas=[('icon.ico', '.'), ('icon', 'icon')],
+    datas=[],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -35,5 +34,6 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['icon.ico'],
+    icon='icon/icon.ico',
+    version='version_info.txt',
 )

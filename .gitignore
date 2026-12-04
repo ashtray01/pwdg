@@ -16,3 +16,9 @@ dist/
 scr/bandicam*
 scr/pwdg *.mp4
 *.mp4
+
+# Agent / local scratch
+.tmp-dsh/
+.cache/
+.build/
+*.spec.bak

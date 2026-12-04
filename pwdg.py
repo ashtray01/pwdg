@@ -2,6 +2,9 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import string, secrets
 
+APP_VERSION = "5.12"
+APP_NAME = "pwdg"
+
 EXCLUDED_CHARS = "Il0oO"
 DEFAULT_SPECIAL_CHARS = "!@#$%^&*()_+-"
 HOVER_REGEN_MS = 150  # минимальный интервал регенерации при движении мыши
@@ -96,7 +99,7 @@ class PwdgApp:
         self.master.minsize(185, 250)
         self.master.maxsize(185,500)
         self.master.overrideredirect(True)
-        self.create_title_bar(self.master, "pwdg", self.quit_app)
+        self.create_title_bar(self.master, f"{APP_NAME} {APP_VERSION}", self.quit_app)
         self.setup_style()
         self.setup_ui()
         self.apply_theme(self.current_theme)
@@ -427,6 +430,6 @@ class PwdgApp:
 
 if __name__ == "__main__":
     root = tk.Tk()
-    root.title("pwdg 5.11")
+    root.title(f"{APP_NAME} {APP_VERSION}")
     app = PwdgApp(root)
     root.mainloop()
