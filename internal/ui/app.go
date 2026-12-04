@@ -68,6 +68,9 @@ type App struct {
 
 	passwordView *walk.CustomWidget
 
+	// titleIcon is painted at the left of the custom caption bar.
+	titleIcon *walk.Icon
+
 	controls []walk.Window
 
 	contextMenu *walk.Menu

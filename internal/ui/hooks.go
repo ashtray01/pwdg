@@ -42,7 +42,8 @@ func (a *App) ToggleVisible() {
 }
 
 // SetWindowIcon installs the big (taskbar, Alt+Tab) and small (title bar) icons
-// on the main window. The handles stay owned by the caller.
+// on the main window and keeps the small one for the custom caption. The HICON
+// handles stay owned by the caller.
 func (a *App) SetWindowIcon(big, small uintptr) {
 	mw := a.Form()
 	if mw == nil || mw.IsDisposed() {
@@ -58,6 +59,19 @@ func (a *App) SetWindowIcon(big, small uintptr) {
 	}
 	if small != 0 {
 		win.SendMessage(mw.Handle(), wmSetIcon, iconSmall, small)
+		if icon, err := walk.NewIconFromHICON(win.HICON(small)); err == nil {
+			a.mu.Lock()
+			old := a.titleIcon
+			a.titleIcon = icon
+			titleBar := a.titleBar
+			a.mu.Unlock()
+			if old != nil {
+				old.Dispose()
+			}
+			if titleBar != nil && !titleBar.IsDisposed() {
+				_ = titleBar.Invalidate()
+			}
+		}
 	}
 }
 

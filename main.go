@@ -16,8 +16,8 @@ import (
 )
 
 // Version is stamped into the binary; override with
-// -ldflags "-X main.Version=27.1".
-var Version = "27.1"
+// -ldflags "-X main.Version=27.2".
+var Version = "27.2"
 
 //go:embed icon/icon.ico
 var iconData []byte

@@ -9,7 +9,7 @@ import (
 )
 
 // appTitle is both the visible title bar caption and the window title.
-const appTitle = "pwdg 27.1"
+const appTitle = "pwdg 27.2"
 
 // titleBarState holds the mouse state used to drag the frameless window and to
 // arm the close glyph. It is only touched from the UI goroutine.
@@ -211,12 +211,27 @@ func (a *App) paintTitleBar(canvas *walk.Canvas, _ walk.Rectangle) error {
 		}
 	}
 
-	// The caption is left aligned with an 8 px inset. The drawing rectangle is
-	// wide enough for the full string; the 83 px entry in the spec table is the
-	// label's allocated width, not a hard clip.
+	// The app icon sits at the left edge, the caption follows it. The drawing
+	// rectangle is wide enough for the full string; the 83 px entry in the spec
+	// table is the label's allocated width, not a hard clip.
+	titleX := 8
+	a.mu.Lock()
+	titleIcon := a.titleIcon
+	a.mu.Unlock()
+	if titleIcon != nil {
+		iconSize := walk.IntFrom96DPI(16, dpi)
+		iconY := (bar.Height - iconSize) / 2
+		if err := canvas.DrawImagePixels(titleIcon, walk.Point{
+			X: walk.IntFrom96DPI(8, dpi),
+			Y: iconY,
+		}); err != nil {
+			return err
+		}
+		titleX = 8 + 16 + 7
+	}
 	titleRect := walk.Rectangle{
-		X:      walk.IntFrom96DPI(8, dpi),
-		Width:  walk.IntFrom96DPI(closeButtonX-8, dpi),
+		X:      walk.IntFrom96DPI(titleX, dpi),
+		Width:  walk.IntFrom96DPI(closeButtonX-titleX, dpi),
 		Height: bar.Height,
 	}
 	if err := canvas.DrawTextPixels(appTitle, a.fonts.title, walk.RGB(255, 255, 255), titleRect,
