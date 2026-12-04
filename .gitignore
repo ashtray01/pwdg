@@ -1,24 +1,23 @@
-# Python
+# Build output
+/dist/
+/build/
+*.exe
+*.test
+
+# Python leftovers from the 5.x line (legacy lives in the legacy-python branch)
 __pycache__/
 *.py[cod]
-*.egg-info/
 
-# Virtual environments
-venv/
-.venv/
-env/
+# Local tooling / scratch
+/.cache/
+/.tmp-dsh/
+/.venv/
+/venv/
 
-# PyInstaller output
-build/
-dist/
-
-# Local screen recordings
+# Local media recordings
 scr/bandicam*
-scr/pwdg *.mp4
 *.mp4
 
-# Agent / local scratch
-.tmp-dsh/
-.cache/
-.build/
-*.spec.bak
+# Editors
+.vscode/
+.idea/
