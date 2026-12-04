@@ -7,7 +7,7 @@ set GOARCH=amd64
 if not exist dist mkdir dist
 
 ECHO Building pwdg.exe...
-go build -trimpath -ldflags "-s -w -H=windowsgui -X main.Version=27.0.1-beta" -o dist\pwdg.exe .
+go build -trimpath -ldflags "-s -w -H=windowsgui -X main.Version=27.1" -o dist\pwdg.exe .
 if errorlevel 1 (
     ECHO.
     ECHO Build failed.

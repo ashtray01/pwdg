@@ -9,7 +9,7 @@ import (
 )
 
 // appTitle is both the visible title bar caption and the window title.
-const appTitle = "pwdg 27.0.1-beta"
+const appTitle = "pwdg 27.1"
 
 // titleBarState holds the mouse state used to drag the frameless window and to
 // arm the close glyph. It is only touched from the UI goroutine.

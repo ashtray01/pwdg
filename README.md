@@ -1,7 +1,7 @@
 # pwdg — офлайн-генератор паролей и парольных фраз для Windows
 
 Один `exe`, без установки, без сети и телеметрии. Пароли собираются локально на
-криптостойком ГПСЧ (`crypto/rand`), версия — **27.0.1-beta**.
+криптостойком ГПСЧ (`crypto/rand`), версия — **27.1**.
 
 ![pwdg](scr/app.png)
 
@@ -57,7 +57,7 @@ build.bat
 
 ```bat
 set CGO_ENABLED=0
-go build -trimpath -ldflags "-s -w -H=windowsgui -X main.Version=27.0.1-beta" -o dist\pwdg.exe .
+go build -trimpath -ldflags "-s -w -H=windowsgui -X main.Version=27.1" -o dist\pwdg.exe .
 ```
 
 Тесты: `go test ./...`
