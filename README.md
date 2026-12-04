@@ -43,7 +43,9 @@
 
 ## Загрузка
 
-Готовые сборки — в разделе [Releases](https://github.com/ashtray01/pwdg/releases).
+Последний релиз — [v27.1](https://github.com/ashtray01/pwdg/releases/tag/v27.1):
+`pwdg-27.1-win64.zip` плюс `SHA256SUMS`. Все релизы — в разделе
+[Releases](https://github.com/ashtray01/pwdg/releases).
 
 ## Сборка из исходников
 
