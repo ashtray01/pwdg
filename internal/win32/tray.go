@@ -47,11 +47,17 @@ type iconDirEntry struct {
 // crisp at the current DPI. The caller owns the returned icon and must release
 // it with DestroyIcon.
 func LoadIconFromICO(data []byte) (uintptr, error) {
+	return LoadIconFromICOSize(data, systemSmallIconSize())
+}
+
+// LoadIconFromICOSize is LoadIconFromICO with an explicit target size, used for
+// the window icon (ICON_BIG), which the shell draws at 32 px.
+func LoadIconFromICOSize(data []byte, target int) (uintptr, error) {
 	entries, err := parseIconDirectory(data)
 	if err != nil {
 		return 0, err
 	}
-	entry := pickIconEntry(entries, systemSmallIconSize())
+	entry := pickIconEntry(entries, target)
 
 	if err := resolve(procCreateIconFromResourceEx); err != nil {
 		return 0, err

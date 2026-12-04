@@ -1,6 +1,9 @@
 package ui
 
-import "github.com/lxn/walk"
+import (
+	"github.com/lxn/walk"
+	"github.com/lxn/win"
+)
 
 // Form exposes the main window so the owner can attach a tray icon and other
 // window-scoped Win32 features.
@@ -36,6 +39,26 @@ func (a *App) ToggleVisible() {
 		return
 	}
 	a.Show()
+}
+
+// SetWindowIcon installs the big (taskbar, Alt+Tab) and small (title bar) icons
+// on the main window. The handles stay owned by the caller.
+func (a *App) SetWindowIcon(big, small uintptr) {
+	mw := a.Form()
+	if mw == nil || mw.IsDisposed() {
+		return
+	}
+	const (
+		wmSetIcon = 0x0080
+		iconSmall = 0
+		iconBig   = 1
+	)
+	if big != 0 {
+		win.SendMessage(mw.Handle(), wmSetIcon, iconBig, big)
+	}
+	if small != 0 {
+		win.SendMessage(mw.Handle(), wmSetIcon, iconSmall, small)
+	}
 }
 
 // Visible reports whether the main window is currently shown.

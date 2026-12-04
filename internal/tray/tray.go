@@ -197,6 +197,9 @@ func New(icoData []byte, version string) (*Tray, error) {
 		_, _, _ = procDestroyWindow.Call(hwnd)
 		return nil, err
 	}
+	// The shell occasionally accepts NIM_ADD but keeps the icon hidden until it
+	// is refreshed; re-adding the same icon after a moment makes it show up.
+	time.AfterFunc(2*time.Second, func() { _ = t.add() })
 
 	activeMu.Lock()
 	active = t

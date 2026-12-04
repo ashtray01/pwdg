@@ -12,6 +12,7 @@ import (
 	"github.com/ashtray01/pwdg/internal/hotkey"
 	"github.com/ashtray01/pwdg/internal/tray"
 	"github.com/ashtray01/pwdg/internal/ui"
+	"github.com/ashtray01/pwdg/internal/win32"
 )
 
 // Version is stamped into the binary; override with
@@ -58,6 +59,13 @@ func runGUI() error {
 		return err
 	}
 	app.HideToTray = trayErr == nil
+
+	// Window icon: ICON_BIG for the taskbar and Alt+Tab, ICON_SMALL for the
+	// title bar. The embedded .ico already carries the right sizes.
+	if big, err := win32.LoadIconFromICOSize(iconData, 32); err == nil {
+		small, _ := win32.LoadIconFromICOSize(iconData, 16)
+		app.SetWindowIcon(big, small)
+	}
 
 	if trayIcon != nil {
 		trayIcon.SetHandlers(tray.Handlers{
