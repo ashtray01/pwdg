@@ -1,6 +1,6 @@
 # UI implementation notes (internal/ui)
 
-Package `ui` implements the walk-based GUI for pwdg 27.2. This file
+Package `ui` implements the walk-based GUI for pwdg 27.2.1. This file
 records the walk behaviours we had to adapt to and the deliberate deviations
 from the task/SPEC wording.
 
@@ -103,10 +103,11 @@ logical pixels by the control's current DPI.
   different scale keeps the original pixel layout.
 - **Hidden password mask** is the six bullets spelled out in the SPEC
   (`••••••`), independent of the password length.
-- **Tray support is external.** The ui package exposes `App.HideToTray` and
-  `App.HideRequested`; when either is set the ✖ glyph hides the window instead
-  of exiting, otherwise it closes the app. Esc always hides. Tray icon
-  creation/menu belongs to the owner (`main.go`/`internal/tray`).
+- **Tray support is external.** The ui package owns the window and the
+  `Esc`/`Show`/`Hide` behaviour; the ✖ glyph and Alt+F4 close the form, which
+  disposes it and ends the process. The tray icon and its menu belong to the
+  owner (`main.go`/`internal/tray`); `Exit` in the tray menu calls the same
+  close path.
 - **Fun window title is "Settings"** as requested, and its read-only text edit
   copies the TON address on left click; it never opens a browser and contains
   no links.
@@ -129,8 +130,8 @@ logical pixels by the control's current DPI.
   coding agent get `ERROR_ACCESS_DENIED` from `Shell_NotifyIcon` (the job
   object restricts shell UI), so the icon itself could not be verified there.
   Window creation and icon loading succeed; only the shell call is refused.
-  When the icon cannot be created, `main` leaves `HideToTray` false so ✖ quits
-  the app instead of hiding it into an unreachable tray.
+  When the icon cannot be created the window still works; the ✖ glyph always
+  closes the app, while `Esc` is the only hide-to-tray entry point.
 - **OneDrive blocks the tray icon.** The very same `pwdg.exe` returns
   `ERROR_ACCESS_DENIED` from `Shell_NotifyIcon` when it is started from a
   OneDrive-synced folder and succeeds immediately when copied to a local folder

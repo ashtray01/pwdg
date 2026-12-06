@@ -1,0 +1,63 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Vet and test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          go vet ./...
+          if ($LASTEXITCODE -ne 0) { throw "go vet failed" }
+          go test ./...
+          if ($LASTEXITCODE -ne 0) { throw "go test failed" }
+
+      - name: Build and package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          $env:CGO_ENABLED = "0"
+          $env:GOOS = "windows"
+          $env:GOARCH = "amd64"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.Version=$version" -o dist\pwdg.exe .
+          if ($LASTEXITCODE -ne 0) { throw "go build failed" }
+
+          Copy-Item README.md, LICENSE dist\
+          $zip = "dist\pwdg-$version-win64.zip"
+          Compress-Archive -Path dist\pwdg.exe, dist\README.md, dist\LICENSE -DestinationPath $zip -Force
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          [System.IO.File]::WriteAllText((Join-Path $PWD "dist\SHA256SUMS"), "$hash  pwdg-$version-win64.zip`n")
+          Get-Content dist\SHA256SUMS
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ env.VERSION }}
+          body_path: docs/releases/${{ env.VERSION }}.md
+          files: |
+            dist/pwdg-${{ env.VERSION }}-win64.zip
+            dist/SHA256SUMS
+          fail_on_unmatched_files: true

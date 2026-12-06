@@ -9,7 +9,7 @@ import (
 )
 
 // appTitle is both the visible title bar caption and the window title.
-const appTitle = "pwdg 27.2"
+const appTitle = "pwdg 27.2.1"
 
 // titleBarState holds the mouse state used to drag the frameless window and to
 // arm the close glyph. It is only touched from the UI goroutine.
@@ -130,23 +130,8 @@ func (a *App) buildWindow() error {
 		return err
 	}
 
-	// Alt+F4 and the taskbar close request are routed through the same hide
-	// policy as the painted close glyph.
-	mw.Closing().Attach(func(canceled *bool, _ walk.CloseReason) {
-		a.mu.Lock()
-		quitting := a.quitting
-		hideToTray := a.HideToTray || a.HideRequested != nil
-		a.mu.Unlock()
-		if quitting || !hideToTray {
-			return
-		}
-		*canceled = true
-		a.reveal = false
-		mw.Hide()
-		if cb := a.HideRequested; cb != nil {
-			cb()
-		}
-	})
+	// Alt+F4 and the taskbar close request end the process like the painted
+	// close glyph. Hiding to the tray is bound to Esc and to the tray menu.
 	mw.Disposing().Attach(func() {
 		a.mu.Lock()
 		a.closed = true

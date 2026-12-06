@@ -41,7 +41,6 @@ type App struct {
 	password    string
 	frozenUntil time.Time
 	closed      bool
-	quitting    bool
 
 	pal theme.Palette
 	br  *paletteBrushes
@@ -97,12 +96,6 @@ type App struct {
 	sliderActive bool
 	dragging     bool
 	suppress     bool
-
-	// HideToTray and HideRequested let the owner wire the tray icon without the
-	// ui package depending on one. When either is set the close glyph hides the
-	// window instead of ending the process; otherwise it exits.
-	HideToTray    bool
-	HideRequested func()
 }
 
 // NewApp builds the frameless window and its controls. The caller owns cfg and
@@ -565,35 +558,18 @@ func (a *App) onSpecialTextChanged() {
 	}
 }
 
-// onCloseButton implements the ✖ policy: hide when a tray exists, exit
-// otherwise.
+// onCloseButton implements the ✖ policy: close the window and end the process.
+// Hiding to the tray is a separate gesture (Esc, or Show/Hide in the tray menu),
+// so the close glyph always behaves like closing an ordinary application.
 func (a *App) onCloseButton() {
-	a.mu.Lock()
-	hide := a.HideToTray || a.HideRequested != nil
-	a.mu.Unlock()
-	if !hide {
-		a.exit()
-		return
-	}
-	a.mu.Lock()
-	a.reveal = false
-	a.mu.Unlock()
-	if a.mw != nil && !a.mw.IsDisposed() {
-		a.mw.Hide()
-	}
-	if cb := a.HideRequested; cb != nil {
-		cb()
-	}
+	a.exit()
 }
 
-// exit terminates the process by closing the main form.
+// exit terminates the process by closing the main form. Run returns once the
+// form is disposed, which lets main remove the tray icon and unregister the
+// hotkey before the process exits.
 func (a *App) exit() {
 	a.mu.Lock()
-	if a.quitting {
-		a.mu.Unlock()
-		return
-	}
-	a.quitting = true
 	mw := a.mw
 	a.mu.Unlock()
 	if mw != nil && !mw.IsDisposed() {

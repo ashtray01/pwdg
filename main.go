@@ -16,8 +16,8 @@ import (
 )
 
 // Version is stamped into the binary; override with
-// -ldflags "-X main.Version=27.2".
-var Version = "27.2"
+// -ldflags "-X main.Version=27.2.1".
+var Version = "27.2.1"
 
 //go:embed icon/icon.ico
 var iconData []byte
@@ -58,7 +58,6 @@ func runGUI() error {
 	if err != nil {
 		return err
 	}
-	app.HideToTray = trayErr == nil
 
 	// Window icon: ICON_BIG for the taskbar and Alt+Tab, ICON_SMALL for the
 	// title bar. The embedded .ico already carries the right sizes.

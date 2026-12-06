@@ -1,7 +1,7 @@
 # pwdg — офлайн-генератор паролей и парольных фраз для Windows
 
 Один `exe`, без установки, без сети и телеметрии. Пароли собираются локально на
-криптостойком ГПСЧ (`crypto/rand`), версия — **27.2**.
+криптостойком ГПСЧ (`crypto/rand`), версия — **27.2.1**.
 
 ![pwdg](scr/app.png)
 
@@ -24,7 +24,8 @@
 
 **Скорость**
 - Иконка в трее: ЛКМ — показать/скрыть, ПКМ — меню (Generate & Copy, Show/Hide,
-  Settings, Fun, Exit). Если иконку создать не удалось, ✖ закрывает приложение.
+  Settings, Fun, Exit). Крестик в заголовке закрывает приложение полностью,
+  в трей окно убирается по <kbd>Esc</kbd>.
 - Глобальный хоткей <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> — показать, сгенерировать, скопировать.
 - <kbd>Ctrl</kbd>+<kbd>G</kbd> — генерация, <kbd>Ctrl</kbd>+<kbd>C</kbd> — копировать, <kbd>Esc</kbd> — в трей.
 - Клик средней кнопкой мыши по окну — новый пароль по текущим настройкам.
@@ -43,8 +44,8 @@
 
 ## Загрузка
 
-Последний релиз — [v27.2](https://github.com/ashtray01/pwdg/releases/tag/v27.2):
-`pwdg-27.2-win64.zip` плюс `SHA256SUMS`. Все релизы — в разделе
+Последний релиз — [v27.2.1](https://github.com/ashtray01/pwdg/releases/tag/v27.2.1):
+`pwdg-27.2.1-win64.zip` плюс `SHA256SUMS`. Все релизы — в разделе
 [Releases](https://github.com/ashtray01/pwdg/releases).
 
 ## Сборка из исходников
@@ -59,7 +60,7 @@ build.bat
 
 ```bat
 set CGO_ENABLED=0
-go build -trimpath -ldflags "-s -w -H=windowsgui -X main.Version=27.2" -o dist\pwdg.exe .
+go build -trimpath -ldflags "-s -w -H=windowsgui -X main.Version=27.2.1" -o dist\pwdg.exe .
 ```
 
 Тесты: `go test ./...`
