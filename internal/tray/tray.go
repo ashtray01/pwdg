@@ -150,7 +150,7 @@ type Tray struct {
 	mu        sync.Mutex
 	hwnd      windows.HWND
 	icon      windows.Handle
-	version   string
+	tooltip   string
 	handlers  Handlers
 	added     bool
 	taskbarID uint32
@@ -158,7 +158,7 @@ type Tray struct {
 }
 
 // New creates the tray icon and returns once the shell accepted it.
-func New(icoData []byte, version string) (*Tray, error) {
+func New(icoData []byte, tooltip string) (*Tray, error) {
 	classOnce.Do(func() { classErr = registerClass("pwdgTrayWindow") })
 	if classErr != nil {
 		return nil, classErr
@@ -191,7 +191,7 @@ func New(icoData []byte, version string) (*Tray, error) {
 	t := &Tray{
 		hwnd:    windows.HWND(hwnd),
 		icon:    windows.Handle(icon),
-		version: version,
+		tooltip: tooltip,
 	}
 	if err := t.add(); err != nil {
 		_, _, _ = procDestroyWindow.Call(hwnd)
@@ -229,7 +229,7 @@ func (t *Tray) add() error {
 		hIcon:            t.icon,
 	}
 	nid.cbSize = uint32(unsafe.Sizeof(nid))
-	copyTip(&nid.szTip, "pwdg "+t.version)
+	copyTip(&nid.szTip, t.tooltip)
 
 	r, _, err := procShellNotifyIconW.Call(nimAdd, uintptr(unsafe.Pointer(&nid)))
 	runtime.KeepAlive(&nid)

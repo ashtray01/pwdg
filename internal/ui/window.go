@@ -1,15 +1,22 @@
+//go:build windows
+
 package ui
 
 import (
 	"os"
 
-	"github.com/ashtray01/pwdg/internal/win32"
+	"github.com/ashtray01/pwdg/internal/platform"
+	"github.com/ashtray01/pwdg/internal/version"
 	"github.com/lxn/walk"
 	"github.com/lxn/win"
 )
 
 // appTitle is both the visible title bar caption and the window title.
-const appTitle = "pwdg 27.2.1"
+var appTitle = buildTitle()
+
+// buildTitle keeps the caption in step with the binary version; the release
+// pipeline stamps version.Value with the git tag.
+func buildTitle() string { return "pwdg " + version.Value }
 
 // titleBarState holds the mouse state used to drag the frameless window and to
 // arm the close glyph. It is only touched from the UI goroutine.
@@ -32,6 +39,9 @@ func (a *App) buildWindow() error {
 		return err
 	}
 	a.mw = mw
+	// The OS side of the window goes through the seam so that Linux can supply
+	// its own implementation without touching the layout code.
+	a.platformWin = a.host.Window(platform.WindowID(mw.Handle()))
 
 	// walk persists form bounds by default; the exact geometry is defined by
 	// the spec, so disable it.
@@ -143,7 +153,7 @@ func (a *App) buildWindow() error {
 	// PWDG_ALLOW_CAPTURE=1 disables the protection so documentation
 	// screenshots can be taken.
 	if os.Getenv("PWDG_ALLOW_CAPTURE") != "1" {
-		win32.ExcludeFromCapture(uintptr(mw.Handle()))
+		a.platformWin.ExcludeFromCapture()
 	}
 
 	return nil
@@ -240,19 +250,19 @@ func (a *App) onTitleBarMouseDown(x, y int, button walk.MouseButton) {
 		return
 	}
 
-	var cursor win.POINT
-	if !win.GetCursorPos(&cursor) {
+	cx, cy, ok := a.platformWin.CursorPos()
+	if !ok {
 		return
 	}
-	var bounds win.RECT
-	if !win.GetWindowRect(a.mw.Handle(), &bounds) {
+	bounds, ok := a.platformWin.ScreenRect()
+	if !ok {
 		return
 	}
 	a.titleState.dragging = true
-	a.titleState.dragStartX = int(cursor.X)
-	a.titleState.dragStartY = int(cursor.Y)
-	a.titleState.windowStartX = int(bounds.Left)
-	a.titleState.windowStartY = int(bounds.Top)
+	a.titleState.dragStartX = cx
+	a.titleState.dragStartY = cy
+	a.titleState.windowStartX = bounds.X
+	a.titleState.windowStartY = bounds.Y
 	a.dragging = true
 }
 
@@ -264,14 +274,11 @@ func (a *App) onTitleBarMouseMove(x, y int, _ walk.MouseButton) {
 		return
 	}
 	if st.dragging {
-		var cursor win.POINT
-		if !win.GetCursorPos(&cursor) {
+		cx, cy, ok := a.platformWin.CursorPos()
+		if !ok {
 			return
 		}
-		nx := st.windowStartX + int(cursor.X) - st.dragStartX
-		ny := st.windowStartY + int(cursor.Y) - st.dragStartY
-		win.SetWindowPos(a.mw.Handle(), 0, int32(nx), int32(ny), 0, 0,
-			win.SWP_NOSIZE|win.SWP_NOZORDER|win.SWP_NOACTIVATE)
+		a.platformWin.MoveTo(st.windowStartX+cx-st.dragStartX, st.windowStartY+cy-st.dragStartY)
 		return
 	}
 

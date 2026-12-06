@@ -1,3 +1,5 @@
+//go:build windows
+
 package ui
 
 import "github.com/lxn/walk"

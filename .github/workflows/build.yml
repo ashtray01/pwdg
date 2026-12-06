@@ -1,0 +1,67 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Formatting
+        shell: bash
+        run: |
+          set -euo pipefail
+          unformatted="$(gofmt -l . | grep -v -E '^(web/|\.cache/)' || true)"
+          if [ -n "$unformatted" ]; then
+            echo "gofmt needed on:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build
+        run: go build ./...
+
+      - name: Build the executable
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:CGO_ENABLED = "0"
+          go build -trimpath -ldflags "-s -w -H=windowsgui -X github.com/ashtray01/pwdg/internal/version.Value=0.0.0-ci" -o dist/pwdg.exe .
+          if ($LASTEXITCODE -ne 0) { throw "go build failed" }
+
+      # A Linux build is the CLI today: the graphical front end needs GTK4 and
+      # is tracked in docs/plan/LINUX-PORT.md (волна 2). Building it here keeps
+      # the shared packages honest for the target that matters.
+      - name: Build the Linux CLI
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          set -euo pipefail
+          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/ashtray01/pwdg/internal/version.Value=0.0.0-ci" -o dist/pwdg-linux-amd64 .
+          file dist/pwdg-linux-amd64

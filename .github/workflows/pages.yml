@@ -1,0 +1,74 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "cmd/pwawasm/**"
+      - "internal/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build the WebAssembly module
+        run: |
+          set -euo pipefail
+          mkdir -p web/vendor
+          CGO_ENABLED=0 GOOS=js GOARCH=wasm go build -trimpath -ldflags "-s -w" -o web/pwdg.wasm ./cmd/pwawasm
+          cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" web/vendor/wasm_exec.js
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Conformance test of the bridge
+        run: node web/test/bridge.test.mjs
+
+      - name: Stamp the build id into the page
+        run: |
+          set -euo pipefail
+          short="${GITHUB_SHA:0:7}"
+          sed -i "s/__PWDG_BUILD__/${short}/" web/index.html
+          grep -q "${short}" web/index.html
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

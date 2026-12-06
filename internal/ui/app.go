@@ -1,3 +1,5 @@
+//go:build windows
+
 package ui
 
 import (
@@ -7,10 +9,9 @@ import (
 
 	"github.com/ashtray01/pwdg/internal/config"
 	"github.com/ashtray01/pwdg/internal/core"
+	"github.com/ashtray01/pwdg/internal/platform"
 	"github.com/ashtray01/pwdg/internal/theme"
-	"github.com/ashtray01/pwdg/internal/win32"
 	"github.com/lxn/walk"
-	"github.com/lxn/win"
 )
 
 const (
@@ -36,8 +37,14 @@ const (
 // protected by mu, and every widget operation is marshalled onto the UI
 // goroutine with walk's Synchronize.
 type App struct {
-	mu          sync.Mutex
-	cfg         *config.Settings
+	mu  sync.Mutex
+	cfg *config.Settings
+	// host is the OS seam: clipboard, hotkey, tray, window and paths. The UI
+	// never calls Win32 directly (see docs/design/PLATFORM-SEAM.md).
+	host platform.Host
+	// platformWin is the OS window behind mw, used for the effects walk does
+	// not expose portably: capture exclusion, foreground and dragging.
+	platformWin platform.Window
 	password    string
 	frozenUntil time.Time
 	closed      bool
@@ -98,9 +105,13 @@ type App struct {
 	suppress     bool
 }
 
-// NewApp builds the frameless window and its controls. The caller owns cfg and
-// observes later edits (theme, length, classes, ...) through the same pointer.
-func NewApp(cfg *config.Settings) (*App, error) {
+// NewApp builds the frameless window and its controls. host supplies every OS
+// capability; the caller owns cfg and observes later edits (theme, length,
+// classes, ...) through the same pointer.
+func NewApp(host platform.Host, cfg *config.Settings) (*App, error) {
+	if host == nil {
+		return nil, errors.New("ui: platform host is required")
+	}
 	if cfg == nil {
 		defaults := config.Default()
 		cfg = &defaults
@@ -108,6 +119,7 @@ func NewApp(cfg *config.Settings) (*App, error) {
 	normalizeSettings(cfg)
 
 	a := &App{
+		host:   host,
 		cfg:    cfg,
 		pal:    theme.Get(cfg.Theme),
 		checks: make(map[core.Class]*themedCheckBox),
@@ -185,7 +197,7 @@ func (a *App) Run() error {
 	}
 	if !startMinimized {
 		mw.Show()
-		win.SetForegroundWindow(mw.Handle())
+		a.platformWin.Foreground()
 	}
 	mw.Run()
 	a.mu.Lock()
@@ -201,7 +213,7 @@ func (a *App) Show() {
 			return
 		}
 		a.mw.Show()
-		win.SetForegroundWindow(a.mw.Handle())
+		a.platformWin.Foreground()
 	})
 }
 
@@ -342,7 +354,7 @@ func (a *App) copyCurrentPassword() {
 	if password == "" {
 		return
 	}
-	if err := win32.CopyToClipboard(password); err != nil {
+	if err := a.host.Clipboard().SetSecret(password); err != nil {
 		return
 	}
 	// Freeze the displayed password for a moment: the pointer is usually still
@@ -355,8 +367,12 @@ func (a *App) copyCurrentPassword() {
 	if ttl <= 0 {
 		return
 	}
+	// The deadline is passed into the clear so a timer that fires early — a
+	// suspended machine waking up, a skewed wall clock — cannot wipe the
+	// clipboard before the user was promised.
+	deadline := time.Now().Add(time.Duration(ttl) * time.Second)
 	time.AfterFunc(time.Duration(ttl)*time.Second, func() {
-		win32.ClearClipboardIfEquals(password)
+		a.host.Clipboard().ClearIfUnchanged(password, deadline)
 	})
 }
 

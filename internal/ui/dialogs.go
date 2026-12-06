@@ -1,3 +1,5 @@
+//go:build windows
+
 package ui
 
 import (
@@ -6,7 +8,6 @@ import (
 	"github.com/ashtray01/pwdg/internal/config"
 	"github.com/ashtray01/pwdg/internal/core"
 	"github.com/ashtray01/pwdg/internal/theme"
-	"github.com/ashtray01/pwdg/internal/win32"
 	"github.com/lxn/walk"
 )
 
@@ -14,14 +15,10 @@ import (
 // the window never opens a browser and contains no hyperlinks.
 const tonAddress = "UQAF9v0sQRrfde0MBH1SMQ9VJYNvi9R5yf5DXEgAkJYd0X6v"
 
-// funText is the Russian joke shown by the Fun window. The UI itself is in
+// The Russian joke itself lives in internal/ui/assets/fun-card.png: the Fun
+// window shows it as a picture (see fun_card.go), so its punctuation, spaces and
+// line breaks are fixed at render time by tools/gen-fun-card.py. The UI stays
 // English; the joke window is explicitly allowed to be in Russian.
-const funText = "ВНИМАНИЕ! Ваш компьютер заражён вирусом pwdg.\n\n" +
-	"Вирус ничего не крадёт — он просто очень хочет есть.\n" +
-	"Если вам не жалко разработчика, отправьте ему немного TON:\n\n" +
-	tonAddress + "\n\n" +
-	"Клик по этому тексту копирует адрес в буфер обмена.\n" +
-	"Браузер не откроется: ссылок здесь нет."
 
 // initDialog gives a fresh dialog a fixed client size and returns an
 // unmanaged root composite that holds every control at absolute coordinates.
@@ -335,9 +332,9 @@ func (a *App) newSettingsDialog() (*walk.Dialog, error) {
 }
 
 // showFunDialog opens the prank window. The title is deliberately "Settings" —
-// the Fun entry disguises the joke as a second settings window. The text is
-// selectable, read-only and copies the TON address when clicked; nothing here
-// opens a browser or follows a link.
+// the Fun entry disguises the joke as a second settings window. The joke is a
+// picture; clicking it copies the TON address and shows a short toast. Nothing
+// here opens a browser or follows a link.
 func (a *App) showFunDialog() {
 	dlg, err := walk.NewDialogWithFixedSize(a.mw)
 	if err != nil {
@@ -350,20 +347,24 @@ func (a *App) showFunDialog() {
 		return
 	}
 
-	text, err := walk.NewTextEdit(root)
+	status, err := addDialogLabel(root, "Click the picture to copy the TON address.", 12, 206, 320, 20)
 	if err != nil {
 		dlg.Dispose()
 		return
 	}
-	text.SetText(funText)
-	text.SetReadOnly(true)
-	place(text, 12, 10, 416, 190)
+	card, err := newFunCard(a, root, 12, 10, funCardWidth, funCardHeight, func(ok bool) {
+		if ok {
+			status.SetText("Address copied to the clipboard.")
+			return
+		}
+		status.SetText("Could not copy the address.")
+	})
+	if err != nil {
+		dlg.Dispose()
+		return
+	}
+	dlg.Disposing().Attach(card.dispose)
 
-	status, err := addDialogLabel(root, "Click the text to copy the TON address.", 12, 206, 320, 20)
-	if err != nil {
-		dlg.Dispose()
-		return
-	}
 	closeButton, err := walk.NewPushButton(root)
 	if err != nil {
 		dlg.Dispose()
@@ -374,17 +375,6 @@ func (a *App) showFunDialog() {
 	closeButton.Clicked().Attach(func() { dlg.Close(walk.DlgCmdOK) })
 	_ = dlg.SetDefaultButton(closeButton)
 	_ = dlg.SetCancelButton(closeButton)
-
-	text.MouseDown().Attach(func(_, _ int, button walk.MouseButton) {
-		if button != walk.LeftButton {
-			return
-		}
-		if err := win32.CopyToClipboard(tonAddress); err != nil {
-			status.SetText("Could not copy the address.")
-			return
-		}
-		status.SetText("Address copied to the clipboard.")
-	})
 
 	dlg.Run()
 }

@@ -21,3 +21,8 @@ scr/bandicam*
 # Editors
 .vscode/
 .idea/
+
+# PWA build artifacts (produced by web/build.ps1)
+/web/pwdg.wasm
+/web/vendor/
+

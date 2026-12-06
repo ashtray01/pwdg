@@ -1,0 +1,241 @@
+/* pwdg PWA — deliberately plain CSS: no fonts, no images, no network.
+ *
+ * Every colour comes from the desktop palettes in internal/theme, which the
+ * WASM bridge hands over as CSS custom properties. The values below are the
+ * Dark palette so the page looks right before the generator (and the themes)
+ * have loaded; applyTheme() overwrites them.
+ */
+
+:root {
+  --bg: #2d2d2d;
+  --fg: #ffffff;
+  --btn-bg: #3d3d3d;
+  --btn-fg: #ffffff;
+  --entry-bg: #404040;
+  --entry-fg: #ffffff;
+  --slider-bg: #404040;
+  --slider-trough: #505050;
+  --success: #4caf50;
+  --border: #4a4a4a;
+  --muted: #a6a6a6;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  max-width: 560px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 26px;
+  letter-spacing: 0.02em;
+}
+
+.tagline {
+  flex: 1 0 100%;
+  margin: 2px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.toolbar select {
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.tab {
+  flex: 1;
+  padding: 9px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  border-color: var(--success);
+  background: var(--btn-bg);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.panel {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--entry-bg);
+  color: var(--entry-fg);
+}
+
+.row {
+  display: grid;
+  gap: 6px;
+}
+
+.row.checkbox {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+fieldset input[type="text"] {
+  flex: 1 0 100%;
+  margin-top: 4px;
+}
+
+legend {
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+input[type="text"],
+select {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--success);
+}
+
+input[type="checkbox"] {
+  accent-color: var(--success);
+}
+
+button {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+button.primary {
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+button.ghost {
+  background: transparent;
+  color: var(--muted);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.result {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--entry-bg);
+  color: var(--entry-fg);
+}
+
+.secret {
+  display: block;
+  min-height: 30px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 600 17px/1.4 var(--mono);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.meta {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.status {
+  min-height: 18px;
+  margin: 8px 0 0;
+  color: var(--success);
+  font-size: 13px;
+}
+
+footer {
+  margin-top: 26px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  body {
+    padding: 14px 12px 32px;
+  }
+}

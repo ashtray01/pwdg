@@ -4,12 +4,13 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  windows:
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -41,15 +42,86 @@ jobs:
           $env:GOOS = "windows"
           $env:GOARCH = "amd64"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.Version=$version" -o dist\pwdg.exe .
+          go build -trimpath -ldflags "-s -w -H=windowsgui -X github.com/ashtray01/pwdg/internal/version.Value=$version" -o dist\pwdg.exe .
           if ($LASTEXITCODE -ne 0) { throw "go build failed" }
 
           Copy-Item README.md, LICENSE dist\
-          $zip = "dist\pwdg-$version-win64.zip"
-          Compress-Archive -Path dist\pwdg.exe, dist\README.md, dist\LICENSE -DestinationPath $zip -Force
-          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-          [System.IO.File]::WriteAllText((Join-Path $PWD "dist\SHA256SUMS"), "$hash  pwdg-$version-win64.zip`n")
-          Get-Content dist\SHA256SUMS
+          Compress-Archive -Path dist\pwdg.exe, dist\README.md, dist\LICENSE -DestinationPath "dist\pwdg-$version-win64.zip" -Force
+          Get-Item "dist\pwdg-$version-win64.zip" | Select-Object Name, Length
+
+      - name: Upload the Windows archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-archive
+          path: dist/*.zip
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Vet and test
+        run: |
+          set -euo pipefail
+          go vet ./...
+          go test ./...
+
+      # The graphical front end is not there yet (GTK4, see
+      # docs/plan/HANDOFF.md), but the CLI is the same verified core and is
+      # genuinely useful on Linux today.
+      - name: Build and package
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+            go build -trimpath -ldflags "-s -w -X github.com/ashtray01/pwdg/internal/version.Value=$version" \
+            -o dist/pwdg .
+          # README and LICENSE live next to the binary inside the archive.
+          tmp="$(mktemp -d)"
+          cp dist/pwdg README.md LICENSE "$tmp"/
+          tar -czf "dist/pwdg-$version-linux-amd64.tar.gz" -C "$tmp" .
+          rm -rf "$tmp"
+          ls -l dist/
+
+      - name: Upload the Linux archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-archive
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Collect archives
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum ./*.zip ./*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -59,5 +131,6 @@ jobs:
           body_path: docs/releases/${{ env.VERSION }}.md
           files: |
             dist/pwdg-${{ env.VERSION }}-win64.zip
+            dist/pwdg-${{ env.VERSION }}-linux-amd64.tar.gz
             dist/SHA256SUMS
           fail_on_unmatched_files: true

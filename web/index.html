@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--
+      Static hosting cannot send headers, so the policy lives in a meta tag.
+      'wasm-unsafe-eval' is required to compile pwdg.wasm; there are no external
+      scripts, no inline event handlers and no eval beyond that.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>pwdg — offline password generator</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="icon" href="icon-192.png" />
+  </head>
+  <body>
+    <header>
+      <h1>pwdg</h1>
+      <div class="toolbar">
+        <label for="theme">Theme</label>
+        <select id="theme" aria-label="Colour theme"></select>
+      </div>
+      <p class="tagline">Offline password and passphrase generator</p>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button role="tab" id="tab-password" aria-selected="true" class="tab">Password</button>
+      <button role="tab" id="tab-passphrase" aria-selected="false" class="tab">Passphrase</button>
+      <button role="tab" id="tab-pin" aria-selected="false" class="tab">PIN</button>
+    </nav>
+
+    <main>
+      <section id="panel-password" class="panel" role="tabpanel">
+        <label class="row" for="preset">
+          <span>Preset</span>
+          <select id="preset">
+            <option value="custom">Custom</option>
+          </select>
+        </label>
+
+        <label class="row" for="length">
+          <span>Length: <output id="length-out">20</output></span>
+          <input id="length" type="range" min="8" max="64" value="20" />
+        </label>
+
+        <fieldset>
+          <legend>Characters</legend>
+          <label><input type="checkbox" id="upper" checked /> A-Z</label>
+          <label><input type="checkbox" id="lower" checked /> a-z</label>
+          <label><input type="checkbox" id="digits" checked /> 0-9</label>
+          <label><input type="checkbox" id="special" /> Special</label>
+          <input id="special-chars" type="text" value="!@#$%^&*()_+-" aria-label="Special characters" />
+        </fieldset>
+
+        <label class="row checkbox">
+          <input type="checkbox" id="lookalikes" checked /> Exclude look-alikes (I l 1 | 0 o O)
+        </label>
+
+        <button id="generate" class="primary">Generate</button>
+      </section>
+
+      <section id="panel-passphrase" class="panel" role="tabpanel" hidden>
+        <label class="row" for="words">
+          <span>Words: <output id="words-out">6</output></span>
+          <input id="words" type="range" min="3" max="12" value="6" />
+        </label>
+        <label class="row" for="separator">
+          <span>Separator</span>
+          <input id="separator" type="text" value="-" maxlength="3" />
+        </label>
+        <label class="row checkbox"><input type="checkbox" id="capitalize" /> Capitalize words</label>
+        <label class="row checkbox"><input type="checkbox" id="add-digit" /> Append a digit</label>
+        <button id="generate-passphrase" class="primary">Generate</button>
+      </section>
+
+      <section id="panel-pin" class="panel" role="tabpanel" hidden>
+        <label class="row" for="pin-length">
+          <span>Digits: <output id="pin-out">6</output></span>
+          <input id="pin-length" type="range" min="4" max="12" value="6" />
+        </label>
+        <button id="generate-pin" class="primary">Generate</button>
+      </section>
+
+      <section class="result" aria-live="polite">
+        <output id="value" class="secret">—</output>
+        <p id="entropy" class="meta"></p>
+        <div class="actions">
+          <button id="copy">Copy</button>
+          <button id="clear" class="ghost">Clear</button>
+        </div>
+        <p id="status" class="status"></p>
+      </section>
+    </main>
+
+    <footer>
+      <span id="version">pwdg</span><span id="build" hidden> · build __PWDG_BUILD__</span>
+      <span> · nothing leaves this device · no network after the first load</span>
+    </footer>
+
+    <script src="vendor/wasm_exec.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

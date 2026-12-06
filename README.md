@@ -1,7 +1,7 @@
 # pwdg — офлайн-генератор паролей и парольных фраз для Windows
 
 Один `exe`, без установки, без сети и телеметрии. Пароли собираются локально на
-криптостойком ГПСЧ (`crypto/rand`), версия — **27.2.1**.
+криптостойком ГПСЧ (`crypto/rand`), версия — **27.2.2**.
 
 ![pwdg](scr/app.png)
 
@@ -44,12 +44,42 @@
 
 ## Загрузка
 
-Последний релиз — [v27.2.1](https://github.com/ashtray01/pwdg/releases/tag/v27.2.1):
-`pwdg-27.2.1-win64.zip` плюс `SHA256SUMS`. Все релизы — в разделе
+Последний релиз — [v27.2.2](https://github.com/ashtray01/pwdg/releases/tag/v27.2.2):
+
+| Платформа | Артефакт | Что внутри |
+|---|---|---|
+| Windows | `pwdg-27.2.2-win64.zip` | GUI без установки + CLI в одном `pwdg.exe` |
+| Linux | `pwdg-27.2.2-linux-amd64.tar.gz` | CLI (генерация, passphrase, PIN, JSON); графическое окно — в работе |
+
+`SHA256SUMS` приложен к релизу и покрывает оба архива. Все релизы — в разделе
 [Releases](https://github.com/ashtray01/pwdg/releases).
 
-## Сборка из исходников
+Linux, после распаковки:
 
+```bash
+./pwdg --length 20 --count 3 --json
+./pwdg --passphrase --words 6
+```
+
+Бинарник статический (`CGO_ENABLED=0`), зависимостей нет. Настройки на Linux
+лежат в `${XDG_CONFIG_HOME:-~/.config}/pwdg/settings.json`.
+
+## Веб-версия (PWA)
+
+Каталог `web/` — тот же генератор для браузера и Android: ядро `internal/core`
+компилируется в WebAssembly, отдельной JS-реализации нет. Работает офлайн после
+первой загрузки, темы берутся из `internal/theme`.
+
+```powershell
+pwsh -File web/build.ps1                     # собирает web/pwdg.wasm
+node web/test/bridge.test.mjs                # проверки моста (9 штук)
+python -m http.server 8080 --directory web   # открыть http://localhost:8080
+```
+
+Публикация — workflow `.github/workflows/pages.yml` (GitHub Pages, артефакт
+содержит хеш коммита в подвале страницы).
+
+## Сборка из исходников
 Нужен Go 1.26+:
 
 ```bat
@@ -60,7 +90,13 @@ build.bat
 
 ```bat
 set CGO_ENABLED=0
-go build -trimpath -ldflags "-s -w -H=windowsgui -X main.Version=27.2.1" -o dist\pwdg.exe .
+go build -trimpath -ldflags "-s -w -H=windowsgui -X github.com/ashtray01/pwdg/internal/version.Value=27.2.2" -o dist\pwdg.exe .
+```
+
+Linux (только CLI):
+
+```bash
+CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w -X github.com/ashtray01/pwdg/internal/version.Value=27.2.2" -o pwdg .
 ```
 
 Тесты: `go test ./...`

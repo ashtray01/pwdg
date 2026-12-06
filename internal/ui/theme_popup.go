@@ -1,9 +1,10 @@
+//go:build windows
+
 package ui
 
 import (
 	"github.com/ashtray01/pwdg/internal/theme"
 	"github.com/lxn/walk"
-	"github.com/lxn/win"
 )
 
 // Theme popup geometry, in logical pixels at 96 DPI.
@@ -151,8 +152,7 @@ func (a *App) showThemePopup() {
 	gap := walk.IntFrom96DPI(2, dpi)
 	x := mainBounds.X + mainBounds.Width + gap
 	y := mainBounds.Y + walk.IntFrom96DPI(bodyY, dpi)
-	screenWidth := int(win.GetSystemMetrics(win.SM_CXSCREEN))
-	screenHeight := int(win.GetSystemMetrics(win.SM_CYSCREEN))
+	screenWidth, screenHeight := a.host.ScreenSize()
 	if x+popupWidth > screenWidth {
 		x = mainBounds.X - popupWidth - gap
 	}

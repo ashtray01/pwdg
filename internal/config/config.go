@@ -1,11 +1,18 @@
-// Package config persists user settings in %APPDATA%\pwdg\settings.json.
+// Package config persists user settings.
+//
+// The location comes from the platform seam: %APPDATA%\pwdg on Windows and
+// ${XDG_CONFIG_HOME:-~/.config}/pwdg on Linux. Only settings live there — never
+// a generated password.
 package config
 
 import (
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
+	"sync"
+
+	"github.com/ashtray01/pwdg/internal/platform"
+	platformhost "github.com/ashtray01/pwdg/internal/platform/host"
 )
 
 // Settings is the on-disk configuration.
@@ -44,17 +51,34 @@ func Default() Settings {
 	}
 }
 
+// Settings location. main installs the host's Paths before the first Load; when
+// nothing is installed (tests, CLI without a host) the package asks the
+// platform host for its default once and keeps it.
+var (
+	pathsMu sync.Mutex
+	paths   platform.Paths
+)
+
+// SetPaths installs the platform locator; passing nil restores the platform
+// default, which is resolved lazily on the next call.
+func SetPaths(p platform.Paths) {
+	pathsMu.Lock()
+	defer pathsMu.Unlock()
+	paths = p
+}
+
+func locator() platform.Paths {
+	pathsMu.Lock()
+	defer pathsMu.Unlock()
+	if paths == nil {
+		paths = platformhost.New().Paths()
+	}
+	return paths
+}
+
 // Dir returns the settings directory, creating it when needed.
 func Dir() (string, error) {
-	appData := os.Getenv("APPDATA")
-	if appData == "" {
-		return "", errors.New("APPDATA is not set")
-	}
-	dir := filepath.Join(appData, "pwdg")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return "", err
-	}
-	return dir, nil
+	return locator().SettingsDir()
 }
 
 // Path returns the settings file path.
