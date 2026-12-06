@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          unformatted="$(gofmt -l . | grep -v -E '^(web/|\.cache/)' || true)"
+          unformatted="$(gofmt -l . | grep -v -E '^(\./)?(web|cache|\.cache|dist|build)[/\\]' || true)"
           if [ -n "$unformatted" ]; then
             echo "gofmt needed on:"
             echo "$unformatted"

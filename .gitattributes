@@ -1,3 +1,17 @@
 # Windows batch files must keep CRLF line endings to run reliably
 *.bat text eol=crlf
 *.cmd text eol=crlf
+
+# Everything the toolchain reads must be LF in the working tree, otherwise a
+# Windows checkout (core.autocrlf) makes `gofmt -l` report every file and the
+# formatting gate in CI fails for no real reason.
+*.go text eol=lf
+*.sh text eol=lf
+*.mjs text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.js text eol=lf
