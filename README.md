@@ -1,7 +1,7 @@
 # pwdg — офлайн-генератор паролей и парольных фраз для Windows
 
 Один `exe`, без установки, без сети и телеметрии. Пароли собираются локально на
-криптостойком ГПСЧ (`crypto/rand`), версия — **27.2.2**.
+криптостойком ГПСЧ (`crypto/rand`), версия — **27.2.3**.
 
 ![pwdg](scr/app.png)
 
@@ -44,12 +44,12 @@
 
 ## Загрузка
 
-Последний релиз — [v27.2.2](https://github.com/ashtray01/pwdg/releases/tag/v27.2.2):
+Последний релиз — [v27.2.3](https://github.com/ashtray01/pwdg/releases/tag/v27.2.3):
 
 | Платформа | Артефакт | Что внутри |
 |---|---|---|
-| Windows | `pwdg-27.2.2-win64.zip` | GUI без установки + CLI в одном `pwdg.exe` |
-| Linux | `pwdg-27.2.2-linux-amd64.tar.gz` | CLI (генерация, passphrase, PIN, JSON); графическое окно — в работе |
+| Windows | `pwdg-27.2.3-win64.zip` | GUI без установки + CLI в одном `pwdg.exe` |
+| Linux | `pwdg-27.2.3-linux-amd64.tar.gz` | CLI (генерация, passphrase, PIN, JSON); графическое окно — в работе |
 
 `SHA256SUMS` приложен к релизу и покрывает оба архива. Все релизы — в разделе
 [Releases](https://github.com/ashtray01/pwdg/releases).
@@ -90,13 +90,13 @@ build.bat
 
 ```bat
 set CGO_ENABLED=0
-go build -trimpath -ldflags "-s -w -H=windowsgui -X github.com/ashtray01/pwdg/internal/version.Value=27.2.2" -o dist\pwdg.exe .
+go build -trimpath -ldflags "-s -w -H=windowsgui -X github.com/ashtray01/pwdg/internal/version.Value=27.2.3" -o dist\pwdg.exe .
 ```
 
 Linux (только CLI):
 
 ```bash
-CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w -X github.com/ashtray01/pwdg/internal/version.Value=27.2.2" -o pwdg .
+CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w -X github.com/ashtray01/pwdg/internal/version.Value=27.2.3" -o pwdg .
 ```
 
 Тесты: `go test ./...`

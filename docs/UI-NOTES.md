@@ -1,6 +1,6 @@
 # UI implementation notes (internal/ui)
 
-Package `ui` implements the walk-based GUI for pwdg 27.2.2. This file
+Package `ui` implements the walk-based GUI for pwdg 27.2.3. This file
 records the walk behaviours we had to adapt to and the deliberate deviations
 from the task/SPEC wording.
 
