@@ -120,7 +120,8 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          sha256sum ./*.zip ./*.tar.gz > SHA256SUMS
+          # Plain file names: "./" prefixes only make the manifest harder to read.
+          sha256sum ./*.zip ./*.tar.gz | sed 's|\./||' > SHA256SUMS
           cat SHA256SUMS
 
       - name: Publish release
